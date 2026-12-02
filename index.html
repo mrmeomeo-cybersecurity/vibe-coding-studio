@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Coding Studio — Browser AI Website Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .code-font { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
+  <!-- Top Bar -->
+  <header class="h-14 border-b border-slate-800 bg-slate-900/80 backdrop-blur px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center font-bold text-slate-950">V</div>
+      <div>
+        <h1 class="text-sm font-semibold tracking-tight">Vibe Coding Studio</h1>
+        <p class="text-[11px] text-slate-400">Client-side AI Web Builder • GitHub Pages</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="hidden sm:flex items-center bg-slate-800/80 rounded-lg p-0.5 border border-slate-700 text-xs">
+        <button id="btnViewPreview" class="px-3 py-1.5 rounded-md bg-cyan-500/20 text-cyan-300 font-medium">Preview</button>
+        <button id="btnViewCode" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-slate-200">Code</button>
+      </div>
+
+      <div class="hidden md:flex items-center bg-slate-800/80 rounded-lg p-0.5 border border-slate-700 text-xs" id="viewportControls">
+        <button data-vp="100%" class="vp-btn px-2.5 py-1.5 rounded-md bg-slate-700 text-slate-100">Desktop</button>
+        <button data-vp="768px" class="vp-btn px-2.5 py-1.5 rounded-md text-slate-400 hover:text-slate-200">Tablet</button>
+        <button data-vp="390px" class="vp-btn px-2.5 py-1.5 rounded-md text-slate-400 hover:text-slate-200">Mobile</button>
+      </div>
+
+      <button id="btnCopyCode" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium">Copy HTML</button>
+      <button id="btnDownload" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium">Download</button>
+      <button id="btnSettings" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium flex items-center gap-1.5">
+        <span>API Settings</span>
+        <span id="keyStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex overflow-hidden">
+    <!-- Left Sidebar: Prompt & Chat -->
+    <aside class="w-full md:w-[380px] lg:w-[420px] border-r border-slate-800 bg-slate-900/40 flex flex-col shrink-0">
+      <!-- Starter Prompts -->
+      <div class="p-3 border-b border-slate-800">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 font-medium">Quick Templates</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="tpl-btn text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" data-prompt="Build a modern dark SaaS landing page for an AI code assistant with hero, 3 feature cards, pricing table, and FAQ.">SaaS Landing</button>
+          <button class="tpl-btn text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" data-prompt="Create an interactive personal developer portfolio with dark theme, project cards, skill badges, and contact form.">Portfolio</button>
+          <button class="tpl-btn text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" data-prompt="Build an analytics dashboard UI with sidebar navigation, KPI stat cards, and a clean SVG revenue chart.">Dashboard</button>
+          <button class="tpl-btn text-xs px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300" data-prompt="Design a sleek Pomodoro timer + task list productivity web app with working start/pause/reset JavaScript.">Pomodoro App</button>
+        </div>
+      </div>
+
+      <!-- History / Status -->
+      <div id="chatLog" class="flex-1 overflow-y-auto p-3 space-y-3 text-sm">
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3 text-slate-300 text-xs leading-relaxed">
+          <p class="font-semibold text-cyan-300 mb-1">Welcome to Vibe Coding Studio!</p>
+          <p>1. Click <strong>API Settings</strong> (top right) and paste your <strong>Gemini API Key</strong> (free at Google AI Studio) or any OpenAI-compatible key.</p>
+          <p class="mt-1">2. Describe the website you want below — you can iterate with follow-up prompts like <em>"Make the hero gradient purple"</em> or <em>"Add dark/light toggle"</em>.</p>
+        </div>
+      </div>
+
+      <!-- Prompt Input -->
+      <form id="promptForm" class="p-3 border-t border-slate-800 bg-slate-900/70">
+        <textarea id="promptInput" rows="3" placeholder="Describe the web app or component you want to build..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:outline-none p-3 text-sm resize-none placeholder:text-slate-500"></textarea>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <span id="providerBadge" class="text-[11px] text-slate-400 truncate">Provider: Gemini</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnReset" class="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800">Reset</button>
+            <button type="submit" id="btnGenerate" class="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition disabled:opacity-50">Generate</button>
+          </div>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Right Workspace: Live Preview & Code Editor -->
+    <section class="flex-1 bg-slate-950 flex flex-col overflow-hidden relative">
+      <div id="previewPane" class="flex-1 flex items-center justify-center p-2 sm:p-4 overflow-auto bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]">
+        <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals" class="w-full h-full bg-white rounded-xl shadow-2xl border border-slate-800 transition-all duration-200"></iframe>
+      </div>
+
+      <div id="codePane" class="hidden flex-1 flex flex-col overflow-hidden">
+        <textarea id="codeEditor" spellcheck="false" class="flex-1 w-full bg-slate-950 text-emerald-300 code-font text-xs p-4 focus:outline-none resize-none leading-relaxed"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold">API Settings (Stored Locally)</h2>
+        <button id="btnCloseSettings" class="text-slate-400 hover:text-slate-200 text-sm">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Provider</label>
+          <select id="cfgProvider" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            <option value="gemini">Google Gemini (Free tier via AI Studio)</option>
+            <option value="openai">OpenAI / Groq / OpenRouter (Compatible)</option>
+          </select>
+        </div>
+
+        <div id="baseUrlGroup" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Base URL</label>
+          <input id="cfgBaseUrl" type="text" placeholder="https://api.openai.com/v1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Model</label>
+          <input id="cfgModel" type="text" placeholder="gemini-flash-latest" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">API Key (saved only in your browser localStorage)</label>
+          <input id="cfgApiKey" type="password" placeholder="AIza... or sk-..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btnSaveSettings" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
